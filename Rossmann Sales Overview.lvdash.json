@@ -1,0 +1,823 @@
+{
+  "datasets": [
+    {
+      "name": "7be59b2a",
+      "displayName": "ds_store_month",
+      "queryLines": [
+        "-- ============ ds_store_month: 1 แถว = 1 สาขา × 1 เดือน (วันเปิดร้าน) ============\r\n",
+        "-- ใช้กับ: KPI, เทรนด์รายเดือน, store type, ระยะคู่แข่ง\r\n",
+        "SELECT\r\n",
+        "  a.year,\r\n",
+        "  a.month_start,\r\n",
+        "  a.store_id,\r\n",
+        "  s.store_type,\r\n",
+        "  s.assortment,\r\n",
+        "  s.competition_distance_group,\r\n",
+        "  a.open_days,\r\n",
+        "  a.total_sales,\r\n",
+        "  a.total_customers,\r\n",
+        "  a.promo_days\r\n",
+        "FROM rossmann.gold.agg_store_monthly AS a\r\n",
+        "JOIN rossmann.gold.dim_store AS s USING (store_id);\r\n",
+        "\r\n"
+      ],
+      "columns": [
+        {
+          "displayName": "sales_per_day",
+          "description": "",
+          "expression": "SUM(total_sales) / SUM(open_days)"
+        },
+        {
+          "displayName": "avg_basket",
+          "description": "",
+          "expression": "SUM(total_sales) / SUM(total_customers)"
+        },
+        {
+          "displayName": "promo_share",
+          "description": "",
+          "expression": "SUM(promo_days) / SUM(open_days)"
+        },
+        {
+          "displayName": "n_stores",
+          "description": "",
+          "expression": "COUNT(DISTINCT store_id)"
+        }
+      ],
+      "catalog": "rossmann",
+      "schema": "gold"
+    },
+    {
+      "name": "a6266603",
+      "displayName": "ds_promo_dow",
+      "queryLines": [
+        "-- ============ ds_promo_dow: 1 แถว = ปี × store_type × วันในสัปดาห์ × มี/ไม่มี promo ============\r\n",
+        "-- ใช้กับ: กราฟผลของ promo แยกวันในสัปดาห์ (เฉพาะวันเปิดร้าน)\r\n",
+        "SELECT\r\n",
+        "  d.year,\r\n",
+        "  s.store_type,\r\n",
+        "  d.day_of_week,\r\n",
+        "  d.day_name,\r\n",
+        "  CASE WHEN f.has_promo THEN 'Promo' ELSE 'No promo' END AS promo,\r\n",
+        "  COUNT(*)          AS open_days,\r\n",
+        "  SUM(f.sales)      AS total_sales\r\n",
+        "FROM rossmann.gold.fact_sales AS f\r\n",
+        "JOIN rossmann.gold.dim_date  AS d USING (date_key)\r\n",
+        "JOIN rossmann.gold.dim_store AS s USING (store_id)\r\n",
+        "WHERE f.is_open\r\n",
+        "GROUP BY ALL;\r\n"
+      ],
+      "columns": [
+        {
+          "displayName": "sales_per_day",
+          "description": "",
+          "expression": "SUM(total_sales) / SUM(open_days)"
+        }
+      ]
+    },
+    {
+      "name": "0667ec44",
+      "displayName": "ds_holiday",
+      "queryLines": [
+        "-- ============ ds_holiday: 1 แถว = ปี × store_type × ประเภทวันหยุด × ปิดเทอม ============\r\n",
+        "-- ใช้กับ: ตารางวันหยุด (นับทุกวัน รวมวันปิดร้าน เพื่อหา % เปิดร้าน)\r\n",
+        "SELECT\r\n",
+        "  d.year,\r\n",
+        "  s.store_type,\r\n",
+        "  f.state_holiday,\r\n",
+        "  CASE WHEN f.is_school_holiday THEN 'School holiday' ELSE 'School day' END AS school,\r\n",
+        "  COUNT(*)                                   AS store_days,\r\n",
+        "  COUNT_IF(f.is_open)                        AS open_days,\r\n",
+        "  SUM(CASE WHEN f.is_open THEN f.sales END)  AS total_sales\r\n",
+        "FROM rossmann.gold.fact_sales AS f\r\n",
+        "JOIN rossmann.gold.dim_date  AS d USING (date_key)\r\n",
+        "JOIN rossmann.gold.dim_store AS s USING (store_id)\r\n",
+        "GROUP BY ALL;\r\n"
+      ],
+      "columns": [
+        {
+          "displayName": "pct_open",
+          "description": "",
+          "expression": "SUM(open_days) / SUM(store_days)"
+        },
+        {
+          "displayName": "sales_per_open_day",
+          "description": "",
+          "expression": "SUM(total_sales) / SUM(open_days)"
+        }
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "2a57e838",
+      "displayName": "Overview",
+      "layout": [
+        {
+          "widget": {
+            "name": "filter_year",
+            "queries": [
+              {
+                "name": "dashboards/01f1ebc1e2c21334b327894772f32daf/datasets/01f1ebc1f941126e98db76f51ee738c2_year",
+                "query": {
+                  "datasetName": "7be59b2a",
+                  "fields": [
+                    {
+                      "name": "year",
+                      "expression": "`year`"
+                    },
+                    {
+                      "name": "year_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1ebc1e2c21334b327894772f32daf/datasets/01f1ebc28be41d94aa481a814b86d810_year",
+                "query": {
+                  "datasetName": "a6266603",
+                  "fields": [
+                    {
+                      "name": "year",
+                      "expression": "`year`"
+                    },
+                    {
+                      "name": "year_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1ebc1e2c21334b327894772f32daf/datasets/01f1ebc299421bc385bcfde80bcca851_year",
+                "query": {
+                  "datasetName": "0667ec44",
+                  "fields": [
+                    {
+                      "name": "year",
+                      "expression": "`year`"
+                    },
+                    {
+                      "name": "year_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Filter: year",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "year",
+                    "queryName": "dashboards/01f1ebc1e2c21334b327894772f32daf/datasets/01f1ebc1f941126e98db76f51ee738c2_year"
+                  },
+                  {
+                    "fieldName": "year",
+                    "queryName": "dashboards/01f1ebc1e2c21334b327894772f32daf/datasets/01f1ebc28be41d94aa481a814b86d810_year"
+                  },
+                  {
+                    "fieldName": "year",
+                    "queryName": "dashboards/01f1ebc1e2c21334b327894772f32daf/datasets/01f1ebc299421bc385bcfde80bcca851_year"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filter_store_type",
+            "queries": [
+              {
+                "name": "dashboards/01f1ebc1e2c21334b327894772f32daf/datasets/01f1ebc1f941126e98db76f51ee738c2_store_type",
+                "query": {
+                  "datasetName": "7be59b2a",
+                  "fields": [
+                    {
+                      "name": "store_type",
+                      "expression": "`store_type`"
+                    },
+                    {
+                      "name": "store_type_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1ebc1e2c21334b327894772f32daf/datasets/01f1ebc28be41d94aa481a814b86d810_store_type",
+                "query": {
+                  "datasetName": "a6266603",
+                  "fields": [
+                    {
+                      "name": "store_type",
+                      "expression": "`store_type`"
+                    },
+                    {
+                      "name": "store_type_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1ebc1e2c21334b327894772f32daf/datasets/01f1ebc299421bc385bcfde80bcca851_store_type",
+                "query": {
+                  "datasetName": "0667ec44",
+                  "fields": [
+                    {
+                      "name": "store_type",
+                      "expression": "`store_type`"
+                    },
+                    {
+                      "name": "store_type_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Filter: store_type",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "store_type",
+                    "queryName": "dashboards/01f1ebc1e2c21334b327894772f32daf/datasets/01f1ebc1f941126e98db76f51ee738c2_store_type"
+                  },
+                  {
+                    "fieldName": "store_type",
+                    "queryName": "dashboards/01f1ebc1e2c21334b327894772f32daf/datasets/01f1ebc28be41d94aa481a814b86d810_store_type"
+                  },
+                  {
+                    "fieldName": "store_type",
+                    "queryName": "dashboards/01f1ebc1e2c21334b327894772f32daf/datasets/01f1ebc299421bc385bcfde80bcca851_store_type"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_total_sales",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "7be59b2a",
+                  "fields": [
+                    {
+                      "name": "sum(total_sales)",
+                      "expression": "SUM(`total_sales`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total sales"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(total_sales)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_sales_per_day",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "7be59b2a",
+                  "fields": [
+                    {
+                      "name": "measure(sales_per_day)",
+                      "expression": "MEASURE(`sales_per_day`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Sales / day"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(sales_per_day)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_avg_basket",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "7be59b2a",
+                  "fields": [
+                    {
+                      "name": "measure(avg_basket)",
+                      "expression": "MEASURE(`avg_basket`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Avg basket"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(avg_basket)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_stores",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "7be59b2a",
+                  "fields": [
+                    {
+                      "name": "measure(n_stores)",
+                      "expression": "MEASURE(`n_stores`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Stores"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(n_stores)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "trend_monthly",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "7be59b2a",
+                  "fields": [
+                    {
+                      "name": "month_start",
+                      "expression": "`month_start`"
+                    },
+                    {
+                      "name": "measure(sales_per_day)",
+                      "expression": "MEASURE(`sales_per_day`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Sales per store-day by month"
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "month_start",
+                  "displayName": "month_start",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(sales_per_day)",
+                  "displayName": "sales_per_day",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 12,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "promo_by_weekday",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "a6266603",
+                  "fields": [
+                    {
+                      "name": "promo",
+                      "expression": "`promo`"
+                    },
+                    {
+                      "name": "day_name",
+                      "expression": "`day_name`"
+                    },
+                    {
+                      "name": "measure(sales_per_day)",
+                      "expression": "MEASURE(`sales_per_day`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Promo vs no promo by weekday",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "day_name",
+                  "displayName": "day_name",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Monday",
+                        "Tuesday",
+                        "Wednesday",
+                        "Thursday",
+                        "Friday",
+                        "Saturday",
+                        "Sunday"
+                      ]
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(sales_per_day)",
+                  "displayName": "sales_per_day",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "promo",
+                  "displayName": "promo",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "by_store_type",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "7be59b2a",
+                  "fields": [
+                    {
+                      "name": "assortment",
+                      "expression": "`assortment`"
+                    },
+                    {
+                      "name": "store_type",
+                      "expression": "`store_type`"
+                    },
+                    {
+                      "name": "measure(sales_per_day)",
+                      "expression": "MEASURE(`sales_per_day`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Sales/day by store type"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "store_type",
+                  "displayName": "store_type",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(sales_per_day)",
+                  "displayName": "sales_per_day",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "assortment",
+                  "displayName": "assortment",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 8,
+            "width": 3,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "by_competition_distance",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "7be59b2a",
+                  "fields": [
+                    {
+                      "name": "competition_distance_group",
+                      "expression": "`competition_distance_group`"
+                    },
+                    {
+                      "name": "measure(sales_per_day)",
+                      "expression": "MEASURE(`sales_per_day`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Sales/day by competitor distance",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "competition_distance_group",
+                  "displayName": "competition_distance_group",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(sales_per_day)",
+                  "displayName": "sales_per_day",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "competition_distance_group",
+                  "displayName": "competition_distance_group",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 8,
+            "width": 3,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "holiday_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "0667ec44",
+                  "fields": [
+                    {
+                      "name": "state_holiday",
+                      "expression": "`state_holiday`"
+                    },
+                    {
+                      "name": "school",
+                      "expression": "`school`"
+                    },
+                    {
+                      "name": "measure(pct_open)",
+                      "expression": "MEASURE(`pct_open`)"
+                    },
+                    {
+                      "name": "measure(sales_per_open_day)",
+                      "expression": "MEASURE(`sales_per_open_day`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Holidays: % open, sales/day",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "state_holiday"
+                  },
+                  {
+                    "fieldName": "school"
+                  },
+                  {
+                    "fieldName": "measure(pct_open)"
+                  },
+                  {
+                    "fieldName": "measure(sales_per_open_day)"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 13,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
