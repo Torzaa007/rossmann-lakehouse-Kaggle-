@@ -38,8 +38,18 @@ flowchart LR
 
 ## ข้อมูล
 
-ดาวน์โหลดเองจาก Kaggle competition **Rossmann Store Sales** (ต้องกดยอมรับกติกาก่อน)
-แล้ววาง `train.csv` และ `store.csv` ไว้ที่ `data/raw/` — ไม่แจกจ่ายไฟล์ข้อมูลใน repo นี้ตามกติกาของ competition
+**ที่มา:** Kaggle competition [Rossmann Store Sales](https://www.kaggle.com/competitions/rossmann-store-sales)
+**คืออะไร:** ยอดขายรายวันของ Rossmann เครือร้านขายยาและของใช้ในบ้านในเยอรมนี 1,115 สาขา ช่วง 1 ม.ค. 2013 – 31 ก.ค. 2015
+
+| ไฟล์ | 1 แถว = | ขนาด | คอลัมน์หลัก |
+|---|---|---|---|
+| `train.csv` | 1 สาขา × 1 วัน | ~1.02M แถว | ยอดขาย, จำนวนลูกค้า, เปิด/ปิดร้าน, promo, วันหยุดราชการ, ปิดเทอม |
+| `store.csv` | 1 สาขา | 1,115 แถว | ประเภทร้าน, ระดับสินค้า, ระยะห่างคู่แข่งและวันที่คู่แข่งเปิด, promo ต่อเนื่อง (Promo2) |
+
+ไม่ใช้ `test.csv` เพราะไม่มียอดขาย (เป็นไฟล์สำหรับส่งคำทำนายใน competition)
+
+**วิธีได้ข้อมูล:** ล็อกอิน Kaggle → กดยอมรับกติกาของ competition → ดาวน์โหลด แล้ววาง `train.csv` และ `store.csv` ไว้ที่ `data/raw/`
+ไม่แจกจ่ายไฟล์ข้อมูลใน repo นี้ตามกติกาของ competition
 
 ## รัน pipeline
 
