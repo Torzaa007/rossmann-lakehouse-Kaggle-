@@ -1,0 +1,42 @@
+# Databricks Job: รัน Bronze → Silver → Gold ต่อกันตามลำดับ
+# รูปแบบ Databricks Asset Bundle (ไฟล์หลัก: ../databricks.yml)
+# compute: ไม่ระบุ cluster → ใช้ serverless (Free Edition มีแบบเดียว)
+
+resources:
+  jobs:
+    rossmann_pipeline:
+      name: rossmann_pipeline
+      description: "Rossmann lakehouse: Bronze → Silver → Gold. ทุกขั้น overwrite → รันซ้ำได้ผลเดิม"
+
+      max_concurrent_runs: 1   # กันรันซ้อนกันเขียนตารางเดียวกันพร้อมกัน | เพิ่ม = เสี่ยงผลชนกัน
+
+      timeout_seconds: 3600    # หยุดทั้ง job ถ้าเกิน 1 ชม. (รันจริงใช้ไม่กี่นาที) | ลด = จับ job ค้างได้เร็ว แต่เสี่ยงตัดงานที่ช้าปกติ
+
+      schedule:
+        quartz_cron_expression: "0 0 6 * * ?"  # ทุกวัน 06:00
+        timezone_id: Asia/Bangkok
+        pause_status: PAUSED   # ข้อมูล Kaggle ไม่เปลี่ยน → หยุดไว้ ประหยัดโควตา Free Edition | UNPAUSED = รันทุกวันจริง
+
+      tasks:
+        - task_key: bronze
+          description: CSV ใน Volume → rossmann.bronze.*
+          notebook_task:
+            notebook_path: ../src/01_bronze.ipynb
+          max_retries: 1                 # ลองใหม่ 1 ครั้ง เผื่อ serverless เริ่มช้า/ขัดข้องชั่วคราว
+          min_retry_interval_millis: 60000
+
+        - task_key: silver
+          description: clean · cast · dedup · DQ → rossmann.silver.* (+ quarantine)
+          depends_on:
+            - task_key: bronze
+          notebook_task:
+            notebook_path: ../src/02_silver.ipynb
+          max_retries: 0                 # พังเพราะ DQ เกินเกณฑ์ → รันซ้ำก็พังเหมือนเดิม ไม่ต้อง retry
+
+        - task_key: gold
+          description: dim_store, dim_date, fact_sales, agg_store_monthly → rossmann.gold.*
+          depends_on:
+            - task_key: silver
+          notebook_task:
+            notebook_path: ../src/03_gold.ipynb
+          max_retries: 0                 # พังเพราะตรวจ reconcile ไม่ผ่าน → ต้องแก้ข้อมูล/โค้ด ไม่ใช่ retry
