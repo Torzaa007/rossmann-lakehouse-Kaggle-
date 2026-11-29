@@ -1,0 +1,15 @@
+# Databricks Asset Bundle — deploy notebook + job ด้วย CLI: `databricks bundle deploy`
+# ต้องติดตั้ง Databricks CLI และ login ก่อน (ดู README หัวข้อ "รัน pipeline")
+
+bundle:
+  name: rossmann-lakehouse
+
+include:
+  - jobs/*.job.yml
+
+targets:
+  dev:
+    mode: development   # ชื่อ job ขึ้นต้น [dev <user>] และ schedule ถูก pause อัตโนมัติ
+    default: true
+    workspace:
+      host: https://<workspace-url>   # ใส่ URL ของ workspace (ดูจาก address bar ตอนเปิด Databricks)
